@@ -322,7 +322,7 @@ def _pstack(args) -> int:
                              Path(args.cache) if args.cache else pstack.default_cache())
     except (sources.SourceError, git.GitError, OSError) as exc:
         report = {"status": "REFUSED", "reason": str(exc)}
-    if args.hook:  # Cursor's workspaceOpen hook output; a refusal loads nothing
+    if args.hook:  # the Grok Build desktop app's workspaceOpen hook output; a refusal loads nothing
         print(json.dumps({"pluginPaths": report["plugin_paths"]} if "plugin_paths" in report else {}))
         print(f"PSTACK {report['status']}: {report.get('reason', report.get('entry'))}", file=sys.stderr)
         return OK
