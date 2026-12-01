@@ -115,8 +115,9 @@ class PstackDeliveryTests(GitTestCase):
         self.assertTrue(skill.read_bytes().endswith(b"\nchanged\n"))
 
     def test_cursor_hook_prints_only_plugin_paths_and_fails_open(self):
-        """Entry hook: Cursor's workspaceOpen hook gets exactly {"pluginPaths": [...]}; a refusal loads nothing and
-        still exits 0, so the workspace opens without the delivery. Only Cursor has a hook mode."""
+        """Entry hook: the Grok Build desktop app's workspaceOpen hook gets exactly {"pluginPaths": [...]}; a
+        refusal loads nothing and still exits 0, so the workspace opens without the delivery. Only that client has
+        a hook mode."""
         args = ("--consumer", self.consumer, "--client", "cursor", "--cache", self.cache, "--hook")
         code, text, _ = sync(*args, "--pstack", self.pstack())
         entry = next((self.cache / "pstack" / "cursor").iterdir())
