@@ -80,7 +80,7 @@ This project's `.github/workflows/checks.yml` checks itself and runs `mrs` from 
 
 On a private target, the tool's own Git needs credentials: for example, a global credential helper that answers with the job token. `persist-credentials` does not reach the tool's clones, and `insteadOf` rewrites are refused.
 
-## Load pstack into Claude Code or Cursor
+## Load pstack into Claude Code or the Grok Build desktop app
 
 `mrs pstack sync` runs preflight, then rebuilds the client's tree at the pin from Git objects into an immutable cache entry named by its content digest, next to a generated `mrs-handshake` plugin. It writes only new cache entries (`--cache`, default the user cache folder), never client, consumer or account files, and the client loads the entry by path. Nothing is installed: no client offers a per-repository pinned install, and account- or organization-wide plugins reach every repository.
 
@@ -96,10 +96,10 @@ On a private target, the tool's own Git needs credentials: for example, a global
   ```
 
   The environment sets `CLAUDE_CODE_PLUGIN_DIRS` to `/opt/mrs/current/pstack:/opt/mrs/current/mrs-handshake`. The environment caches the script's result for later sessions, so the link is that environment's own and serves no other selection; a refused sync fails the setup script, so no session starts. The environment is yours, not the repository's, and restates the shared commit: choose it only for this repository's sessions.
-- **Cursor** loads `pstack/` through a `workspaceOpen` hook that returns `pluginPaths`. With `--client cursor`, `--hook` prints exactly that and exits 0, or prints `{}` on a refusal, so the workspace opens without the delivery.
+- **The Grok Build desktop app** (formerly Cursor) loads `pstack/` through a `workspaceOpen` hook that returns `pluginPaths`. With `--client cursor`, `--hook` prints exactly that and exits 0, or prints `{}` on a refusal, so the workspace opens without the delivery.
 - **Handshake.** Have the agent invoke the `mrs-handshake` skill, and compare what the skill returns with the line sync printed in your terminal. Keep that line out of the session, since an agent could repeat it. A Skill call that returns the same line shows that this session loaded this delivery; another line, or no such skill, means it did not. It shows that one skill of this delivery loaded, not that every skill did, and it cannot rule out another pstack source delivered to the account or organization.
 
-The Cursor hook is optional and installed by a person, never by the tool. It goes in the consumer's `.cursor/hooks.json`, and holds machine paths, so keep it out of the consumer's commits (for example with `.git/info/exclude`). Project hooks run only in a trusted workspace, from the project root, which `--consumer` defaults to. Use forward slashes in paths, and on Windows prefix the command with `& `, because Cursor runs it inside PowerShell:
+The hook is optional and installed by a person, never by the tool. It goes in the consumer's `.cursor/hooks.json`, and holds machine paths, so keep it out of the consumer's commits (for example with `.git/info/exclude`). Project hooks run only in a trusted workspace, from the project root, which `--consumer` defaults to. Use forward slashes in paths, and on Windows prefix the command with `& `, because the app runs it inside PowerShell:
 
 ```json
 {"version": 1, "hooks": {"workspaceOpen": [{"command": "python -I -B \"<shared checkout>/mrs\" pstack sync --pstack \"<pstack checkout>\" --client cursor --hook"}]}}
@@ -124,7 +124,7 @@ Use `releases` only when `kind` is LIFECYCLE. UNSUPPORTED also exits 0 (an older
 2. **Use separate checkouts.** Get the exact sources of the new commit into new folders.
 3. **Change only the selection.** In a task, change only `shared.commit` in `multi-repo-stack.json`, plus any thin integration the reviewed change requires. Lifecycle consumers can create the task with `mrs task create` and check it with `mrs task check`.
 4. **Re-enter and re-check.** Run preflight from the new checkout. Earlier `--expect` records, and the old checkout, now refuse. Run the consumer's own checks with the new sources. Earlier check records bind the old commit and shared source, so they do not apply to the new `dev`; collect again.
-5. **Update what restates the selection,** once the task lands: sync again and use the new paths in CLI sessions and in a desktop saved environment's `CLAUDE_CODE_PLUGIN_DIRS`; the shared commit in a cloud setup script; the checkout paths in a Cursor hook.
+5. **Update what restates the selection,** once the task lands: sync again and use the new paths in CLI sessions and in a desktop saved environment's `CLAUDE_CODE_PLUGIN_DIRS`; the shared commit in a cloud setup script; the checkout paths in the `workspaceOpen` hook.
 6. **Leave the product version alone.** The consumer's `VERSION` and product versions stay unchanged. Updating the shared selection is not a product release.
 
 A selector names a commit. Moving a shared branch, or publishing a shared release, therefore changes no consumer.
