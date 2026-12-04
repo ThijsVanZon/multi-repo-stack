@@ -27,7 +27,8 @@ class LauncherTests(unittest.TestCase):
 class ResolutionTests(unittest.TestCase):
     def test_git_in_the_working_directory_or_a_relative_path_entry_is_never_run(self):
         """Portability: only absolute PATH entries name git; a git planted in the working directory (Windows
-        searches it implicitly) or behind a relative entry such as `.` is never run."""
+        searches it implicitly) or behind a relative entry such as `.`, or on Windows a rooted, driveless one, is
+        never run."""
         cwd = os.getcwd()
         with tempfile.TemporaryDirectory(prefix="mrs planted ") as planted:
             fake = Path(planted) / ("git.exe" if os.name == "nt" else "git")
@@ -35,8 +36,12 @@ class ResolutionTests(unittest.TestCase):
             fake.chmod(0o755)
             os.chdir(planted)
             try:
-                for name, path in (("working directory", os.environ["PATH"]),
-                                   ("relative entry", os.curdir + os.pathsep + os.environ["PATH"])):
+                entries = [("working directory", os.environ["PATH"]),
+                           ("relative entry", os.curdir + os.pathsep + os.environ["PATH"])]
+                if os.name == "nt":  # `\tools` is relative to the current drive; os.path.isabs accepts it before 3.13
+                    driveless = os.path.splitdrive(planted)[1]
+                    entries.append(("driveless entry", driveless + os.pathsep + os.environ["PATH"]))
+                for name, path in entries:
                     with self.subTest(name), mock.patch.dict(os.environ, {"PATH": path}):
                         git.executable.cache_clear()
                         self.assertFalse(os.path.samefile(os.path.dirname(git.executable()), planted))

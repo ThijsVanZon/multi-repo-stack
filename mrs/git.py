@@ -39,7 +39,7 @@ def resolve(command: str) -> str:
         known = [ext for ext in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").lower().split(";") if ext]
         extensions = [""] if os.path.splitext(command)[1].lower() in known else known
     for folder in os.environ.get("PATH", "").split(os.pathsep):
-        if not folder or not os.path.isabs(folder):
+        if not folder or not Path(folder).is_absolute():  # a rooted, driveless Windows entry is relative
             continue
         for ext in extensions:
             path = os.path.join(folder, command + ext)
