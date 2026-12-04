@@ -1,6 +1,6 @@
 # Setting up a product repository
 
-How a consumer connects, bootstraps, checks, loads pstack, and upgrades. Each step is an ordinary change to the consumer, made through its own workflow. For a lifecycle consumer, that means a task branch and a PR to `dev`. Nothing here installs, generates or copies shared files or pstack into the consumer. No step grants push, release or provider authority. The rules live in `docs/context.md` and `docs/lifecycle.md`, and the README states what each command does.
+How a consumer connects, bootstraps, checks, releases, loads pstack, and upgrades. Each step is an ordinary change to the consumer, made through its own workflow. For a lifecycle consumer, that means a task branch and a PR to `dev`. Nothing here installs, generates or copies shared files or pstack into the consumer. No step grants push, release or provider authority. The rules live in `docs/context.md` and `docs/lifecycle.md`, and the README states what each command does.
 
 ## Get the exact sources
 
@@ -95,7 +95,7 @@ On a private target, the tool's own Git needs credentials: for example, a global
    python -I -B <shared>/mrs operation reconcile --work <folder>
    ```
 
-   `assess` must report SUFFICIENT, and `operation inspect` three updates: `main` → C, tag N created, `dev` → D. Then APPLIED and COMPLETED. On UNKNOWN, reconcile; apply again only if it reports NOT_APPLIED. DIVERGED or MIXED: stop. Keep the operation folder as the record.
+   `assess` must report SUFFICIENT, and `operation inspect` three updates: `main` → C, tag N created, `dev` → D. Then APPLIED and COMPLETED. On UNKNOWN, reconcile; apply again only if it reports NOT_APPLIED. REFUSED, DIVERGED or MIXED: stop. Keep the operation folder as the record.
 4. **Page** (optional). Fill N's tag object and D into the notes first, because the digest seals them. Then prepare once, and apply with the digest prepare printed:
 
    ```text
@@ -103,6 +103,9 @@ On a private target, the tool's own Git needs credentials: for example, a global
    python -I -B <shared>/mrs page apply --work <folder> --operation-sha256 <digest>
    python -I -B <shared>/mrs page reconcile --work <folder>
    ```
+
+   Expect APPLIED, then COMPLETED. On UNKNOWN, reconcile only; DIVERGED: stop. Applying with the digest is the grant, and it also accepts the tag-disappearance race (README Limits).
+5. **Without your machine** (GitHub). `.github/workflows/release.yml` runs apply and reconcile on a runner; a consumer's copy runs the shared checkout its selector names instead. Once: store a release account's classic token (`repo` and `workflow` scopes) as the secret `RELEASE_TOKEN` of an environment `release` limited to `dev` and `main`, so the bypass stays the account's. Then, per grant: commit the operation folder as `op/` in `op.tar` to a new branch, and run the workflow on `dev` for the operation or on `main` for the page (each is C then), naming the branch, the granted SHA-256 of `op.tar` and, for a page, its digest. It deletes the branch once reconcile reports COMPLETED. Run a page once; if it does not complete, reconcile by reading, never by running it again.
 
 ## Load pstack into Claude Code or the Grok Build desktop app
 

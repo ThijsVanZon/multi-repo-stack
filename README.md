@@ -81,7 +81,7 @@ Tests and the recipe for this project's own records: `docs/verification.md`.
 
 - `AGENTS.md` is the agent entrypoint. `docs/` holds the routed instructions, the verification recipe and the consumer setup guide.
 - `multi-repo-stack.json` is the single selector: repository identity, applicability, the pinned canonical pstack and this project's own check criteria. `VERSION` holds the active line.
-- `mrs/` is the tool. `tests/` holds the disposable-fixture tests; `tests/consumers/` holds the tiny consumer shapes they build. `.github/workflows/checks.yml` is the read-only CI, and `review.yml` sets the `pre-merge review` status.
+- `mrs/` is the tool. `tests/` holds the disposable-fixture tests; `tests/consumers/` holds the tiny consumer shapes they build. `.github/workflows/checks.yml` is the read-only CI, `review.yml` sets the `pre-merge review` status, and `release.yml` applies a granted operation from a runner (`docs/guide.md`).
 
 ## License
 
