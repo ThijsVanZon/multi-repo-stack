@@ -67,7 +67,7 @@ Lifecycle adoption of a repository with existing content is not this procedure. 
    ```
 
    `inspect` must report EMPTY first, and LIFECYCLE with the active line afterwards.
-4. **Provider settings**, which the tool cannot see: confirm the default branch is `dev` (GitHub makes the first pushed branch the default), then set up Protection (`docs/lifecycle.md`). On GitHub: one ruleset on `dev` and `main` with Restrict deletions and Block force pushes, no bypass; one on `dev` with Require a pull request (squash only) and Require status checks to pass (the repository's own PR checks and `pre-merge review`, branch up to date); one on `main` with Restrict creations and Restrict updates. `pre-merge review` comes from a workflow of the consumer's own that does what this repository's `.github/workflows/review.yml` does. The last two have as bypass actors only the release accounts: Repository admin on a personal repository, where only the owner is admin; in an organization, a visible team of exactly those accounts. Sessions acting as one of them can bypass too, so a release also checks that every commit landed on `dev` since the previous release came from a PR with a pre-merge PASS (`docs/verification.md`). Also turn on Automatically delete head branches. Private repositories on GitHub Free have no rulesets: record the deviation in `AGENTS.md`, and `dev` and `main` are then guarded only by the operators' discipline.
+4. **Provider settings**, which the tool cannot see: confirm the default branch is `dev` (GitHub makes the first pushed branch the default), then set up Protection (`docs/lifecycle.md`). On GitHub: one ruleset on `dev` and `main` with Restrict deletions and Block force pushes, no bypass; one on `dev` with Require a pull request (squash only) and Require status checks to pass (the repository's own PR checks, branch up to date); one on `main` with Restrict creations and Restrict updates. `pre-merge review` comes from a workflow of the consumer's own that does what this repository's `.github/workflows/review.yml` does. GitHub runs `issue_comment` workflows only from the default branch, so the PR that adds it cannot get the status: add `pre-merge review` to the required checks once that workflow is on `dev` and a live run has set it. The last two have as bypass actors only the release accounts: Repository admin on a personal repository, where only the owner is admin; in an organization, a visible team of exactly those accounts. Sessions acting as one of them can bypass too, so a release also checks that every commit landed on `dev` since the previous release came from a PR with a pre-merge PASS (`docs/verification.md`). Also turn on Automatically delete head branches. Private repositories on GitHub Free have no rulesets: record the deviation in `AGENTS.md`, and `dev` and `main` are then guarded only by the operators' discipline.
 5. **Private targets.** The tool runs Git with prompts disabled, so the target needs a credential helper that answers without prompting, or an SSH key.
 
 ## Hosted checks for a lifecycle consumer
@@ -79,6 +79,30 @@ This project's `.github/workflows/checks.yml` checks itself and runs `mrs` from 
 - on a push to `dev`, `collect`, and keep its record (see `docs/verification.md`).
 
 On a private target, the tool's own Git needs credentials: for example, a global credential helper that answers with the job token. `persist-credentials` does not reach the tool's clones, and `insteadOf` rewrites are refused.
+
+## Release a lifecycle consumer
+
+1. **Inputs.** Save C's records, the pre-release review verdict and the approved notes outside every checkout.
+2. **Get the exact sources** that C's selector names, and a checkout of the consumer at C.
+3. **Release** from the shared checkout. Only apply publishes, and only under a grant for that exact operation:
+
+   ```text
+   python -I -B <shared>/mrs preflight --consumer <consumer at C> --pstack <pstack>
+   python -I -B <shared>/mrs assess --repository <target> --pstack <pstack> --record <record> [--record ...] --attestation <verdict>
+   python -I -B <shared>/mrs prepare release --repository <target> --candidate <C> --pstack <pstack> --record <record> [--record ...] --attestation <verdict> --identity "<Name> <email>" --work <new folder>
+   python -I -B <shared>/mrs operation inspect --work <folder>
+   python -I -B <shared>/mrs operation apply --work <folder>
+   python -I -B <shared>/mrs operation reconcile --work <folder>
+   ```
+
+   `assess` must report SUFFICIENT, and `operation inspect` three updates: `main` → C, tag N created, `dev` → D. Then APPLIED and COMPLETED. On UNKNOWN, reconcile; apply again only if it reports NOT_APPLIED. DIVERGED or MIXED: stop. Keep the operation folder as the record.
+4. **Page** (optional). Fill N's tag object and D into the notes first, because the digest seals them. Then prepare once, and apply with the digest prepare printed:
+
+   ```text
+   python -I -B <shared>/mrs page prepare --repository https://github.com/<owner>/<name> --tag <N> --title "<title>" --notes <notes> --principal <login> --work <new folder>
+   python -I -B <shared>/mrs page apply --work <folder> --operation-sha256 <digest>
+   python -I -B <shared>/mrs page reconcile --work <folder>
+   ```
 
 ## Load pstack into Claude Code or the Grok Build desktop app
 
