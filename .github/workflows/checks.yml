@@ -16,6 +16,9 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,6 +35,19 @@ jobs:
           BASE: ${{ github.base_ref }}
           HEAD_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: python -I -B mrs task check --repository "$TARGET" --branch "$BRANCH" --commit "$HEAD_COMMIT" --base "$BASE"
+      # docs/lifecycle.md Tasks. Limits: re-run this job after an older PR closes unmerged; an older PR reopened later
+      # is caught only on this PR's next run; a release account's bypass is not checked.
+      - name: Refuse while an older PR is open
+        if: github.base_ref == 'dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[].number')
+          [ "$(wc -l <<< "$open")" -lt 100 ] || { echo "100 or more PRs are open; the order is unchecked"; exit 1; }
+          for n in $open; do
+            [ "$n" -ge "$PR" ] || { echo "PR #$n is older and still open; PRs land lowest number first"; exit 1; }
+          done
 
   suite:
     strategy:

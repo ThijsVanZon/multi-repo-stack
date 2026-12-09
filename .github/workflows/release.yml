@@ -3,6 +3,8 @@
 # main (= C) for the page, so the tool runs at exactly C. The inputs name a branch holding op.tar (one folder, op/),
 # the granted SHA-256 of op.tar and, for a page, its granted digest. It deletes that branch once reconcile reports
 # COMPLETED, or for a page before sending, so a second run has nothing to send. It changes nothing else.
+# Prerequisite: RELEASE_TOKEN reaches every repository of its account, so the `release` environment lets only runs
+# on dev or main that a release account approved read it.
 name: release
 
 on:

@@ -68,6 +68,12 @@ class SelectionTests(GitTestCase):
         self.assertIn(f"shared    {SHARED_REPOSITORY}  commit={shared_commit}  (this checkout)", text)
         self.assertIn(f"pstack    cursor/plugins  commit={PIN}  pstack tree={pstack_tree(self.pstack())}", text)
 
+    def test_agents_md_is_the_only_agent_entrypoint(self):
+        """Entry: the shared source holds no harness-specific entrypoint (CLAUDE.md, .claude/, .cursor/)."""
+        found = [name for name in out("-C", shared_snapshot()[0], "ls-files").splitlines()
+                 if {"CLAUDE.md", ".claude", ".cursor"} & set(name.split("/"))]
+        self.assertEqual(found, [], "AGENTS.md is the only agent entrypoint")
+
     def test_shared_project_self_check_needs_clean_committed_source(self):
         """Caller/source preservation: the shared project checking itself verifies only clean committed source.
         Editing stays possible, but dirty source is refused; once committed, the earlier record is invalidated

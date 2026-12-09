@@ -42,12 +42,16 @@ class CheckedReleaseTests(ConsumerTestCase):
     carry an unjudged SIMULATED payload, these receipts carry an assessment that observers validate again."""
 
     def test_assessed_receipt_round_trips_and_the_release_retries_exactly(self):
-        """Transaction continuity: the assessed acceptance survives the annotated-tag round trip byte-exact,
-        the release publishes C/T/D atomically without changing C, and a retry keeps T, D and the record."""
-        target, _, _ = self.consumer("implementation", IMPLEMENTATION)
+        """Transaction continuity: the assessed acceptance, with a reused observation, survives the annotated-tag
+        round trip byte-exact and re-validates, the release publishes C/T/D atomically without changing C, and a
+        retry keeps T, D and the record."""
+        target, _, b = self.consumer("implementation", IMPLEMENTATION)
         c = self.integrate(target, {"docs/notes.md": "integrated task\n"}, "Integrate a task")
         _, _, record = self.collect(target, "implementation")
-        verdict = self.verdict(record)
+        verdict = self.verdict(record, reuse=[{  # as releases up to 26.2.0 recorded them
+            "observation": {"id": "agents-md-fresh-entry", "source_commit": b, "scope": "fresh AGENTS.md discovery",
+                            "harness": "SIMULATED: fixture agent harness"},
+            "decision": "accepted", "rationale": "SIMULATED: AGENTS.md is unchanged"}])
         code, assessment = self.assess(target, [record], verdict)
         self.assertEqual((code, assessment["status"]), (0, "SUFFICIENT"), assessment)
 

@@ -291,6 +291,6 @@ class GitTestCase(unittest.TestCase):
     def pstack(self) -> Path:
         value = os.environ.get(PSTACK_ENV)
         if not value or not Path(value).is_dir():
-            self.fail(f"set {PSTACK_ENV} to a clean checkout of the pinned cursor/plugins commit; "
-                      "the selection gate cannot be skipped")
+            self.fail(f"set {PSTACK_ENV} to a clean checkout of the pinned cursor/plugins commit (docs/guide.md, "
+                      "Get the exact sources); the selection gate cannot be skipped")
         return Path(value)

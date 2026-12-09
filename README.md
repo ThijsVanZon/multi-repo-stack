@@ -6,15 +6,15 @@ A small shared substrate for agent work across repositories. Each repository com
 
 Everything below is exercised by tests against disposable local repositories. Hosted CI (`.github/workflows/checks.yml`, read-only) runs them on Linux, Windows and macOS with Python 3.11; see `docs/verification.md`. `dev` beyond the latest release is unreleased work on the line in `VERSION`. A release is an annotated version tag whose embedded receipt is its acceptance record. The rules are in `docs/lifecycle.md`, and each module's docstring in `mrs/` states its mechanism.
 
-- **Preflight** (`mrs preflight`) verifies the selected shared checkout and the pinned pstack checkout against their commits: exact HEAD, nothing modified, untracked or ignored, content re-hashed byte for byte. Replace refs are ignored and checkout filters are not trusted, so clone with `--config core.autocrlf=false` if your Git converts line endings. It prints the verified identities and the files to load; `--expect` refuses a run whose selection changed.
-- **Observation** (`mrs inspect`) tells absent refs from UNKNOWN, refuses a target that Git would redirect, and recognizes and re-validates contract release tags and their receipts.
+- **Preflight** (`mrs preflight`) verifies the selected shared checkout and the pinned pstack checkout against their commits: exact HEAD, nothing modified, untracked or ignored; clone with `--config core.autocrlf=false` if your Git converts line endings. It prints the verified identities and the files to load; `--expect` refuses a run whose selection changed.
+- **Observation** (`mrs inspect`) tells absent refs from UNKNOWN, and recognizes and re-validates contract release tags and their receipts.
 - **Connection and upgrades** are procedures, not tools (`docs/guide.md`).
 - **Tasks** (`mrs task create|check`) create a task branch of the active line and validate it against the target's current state.
-- **Acceptance criteria** live in the lifecycle selector: `checks` gives each check's argv, the environment labels it needs and whether it must write evidence; `environments` gives each label's native OS (`windows`, `linux` or `macos`; WSL is linux). The criteria identity is the SHA-256 of both, read from Git objects at the candidate. Context selectors declare none.
-- **Collection** (`mrs collect`) runs C's checks for this OS. The record is public-safe JSON kept outside C; each pair's raw output goes to a private log beside it, bound by size and SHA-256. Executables are resolved on PATH and identified by name and SHA-256; batch launchers are refused, and Windows refuses tracked links. A check may write one UTF-8 file of at most 64 KiB to `MRS_EVIDENCE_FILE`, and the record keeps its exact bytes.
+- **Acceptance criteria** live in the lifecycle selector: `checks` gives each check's argv, the environment labels it needs and whether it must write evidence; `environments` gives each label's native OS (`windows`, `linux` or `macos`; WSL is linux). The criteria identity is the SHA-256 of both. Context selectors declare none.
+- **Collection** (`mrs collect`) runs C's checks for this OS. The record is public-safe JSON kept outside C; each pair's raw output goes to a private log beside it, bound by size and SHA-256. A check may write one UTF-8 file of at most 64 KiB to `MRS_EVIDENCE_FILE`, and the record keeps its exact bytes.
 - **Assessment** (`mrs assess`) judges records and the verdict (see "The verdict file") as SUFFICIENT, INCOMPLETE or REFUSED.
 - **Bootstrap and release** (`mrs prepare`, `mrs operation`). `prepare` writes a new operation folder outside every checkout; `operation inspect` shows the one push, `apply` makes it and `reconcile` reads: COMPLETED, NOT_APPLIED, DIVERGED, MIXED or UNKNOWN. Destinations are one absolute path to a local bare repository, or an https, ssh or file URL without a password.
-- **Release pages** (`mrs page`), notes only, for a contract release N on `https://github.com/<owner>/<name>`. The create request sets no `make_latest`, so GitHub's default marks the new page latest, even for an older release. The digest a grant names covers `prepared_at`, so a later prepare gives a new one: prepare once, from the approved notes file, and grant the digest of the folder that will be applied. Only tag N and N's page decide the outcome.
+- **Release pages** (`mrs page`), notes only, for a contract release N on `https://github.com/<owner>/<name>`. The create request sets no `make_latest`, so GitHub's default marks the new page latest, even for an older release. The digest a grant names covers `prepared_at`, so a later prepare gives a new one: prepare once, from the approved notes file, and grant the digest of the folder that will be applied.
 - **pstack delivery** (`mrs pstack sync`) stages the client's tree at the pin, beside a generated `mrs-handshake` plugin, and prints how the client loads it; `docs/guide.md` covers each client.
 
 ## Limits
@@ -75,7 +75,7 @@ Page commands use the same codes: `0` PREPARED, COMPLETED, APPLIED or NOOP; `1` 
 - `reuse`: `[]` under the agent-integration gate in `docs/verification.md`, which the verdict applies and the tool does not enforce. Releases up to 26.2.0 recorded reused agent observations here, so the tool still checks each entry's form: `accepted` or `rejected` with a rationale, naming its `id`, exact `source_commit`, `harness` and `scope`.
 - `verdict`: `PASS` or `FAIL`.
 
-Tests and the recipe for this project's own records: `docs/verification.md`.
+Tests and release gates: `docs/verification.md`.
 
 ## Layout
 
