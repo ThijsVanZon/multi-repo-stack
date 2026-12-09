@@ -207,8 +207,8 @@ class TransportQualificationTests(PageTestCase):
     def test_transport_failures_are_unqualified_and_never_retried(self):
         """§6.1 item 5, §4.2 no retries, §4.3: each failure makes a read unqualified, never absence, and puts
         exactly one request on the wire; the create's failure is reported by its class only. A body cut short of
-        its Content-Length, one over the size limit (though valid JSON) and JSON nested beyond the recursion limit
-        are unqualified too."""
+        its Content-Length, one over the size limit (though valid JSON, with or without a Content-Length) and JSON
+        nested beyond the recursion limit are unqualified too."""
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             dead = f"http://127.0.0.1:{probe.getsockname()[1]}"
@@ -219,12 +219,13 @@ class TransportQualificationTests(PageTestCase):
         with self.assertRaises(Stop):
             pages.read(dead, SYNTHETIC_TOKEN, "/user", "visibility")
 
-        big = answer("200 OK", b'"' + b"a" * (pages.MAX_BODY - 1) + b'"')  # valid JSON, MAX_BODY + 1 bytes
+        big = b'"' + b"a" * (pages.MAX_BODY - 1) + b'"'  # valid JSON, MAX_BODY + 1 bytes
         failures = {"dropped": DROP, "stalled": STALL, "malformed status": b"HTTP/1.1 2OO OK\r\n\r\n",
                     "not JSON": answer("200 OK", b"[{]"), "NaN": answer("200 OK", b"[NaN]"),
                     "duplicate keys": answer("200 OK", b'{"login": "a", "login": "b"}'),
                     "BOM": answer("200 OK", b"\xef\xbb\xbf[]"), "trailing data": answer("200 OK", b"[] []"),
-                    "encoded": answer("200 OK", b"[]", "Content-Encoding: gzip"), "oversized": big,
+                    "encoded": answer("200 OK", b"[]", "Content-Encoding: gzip"), "oversized": answer("200 OK", big),
+                    "oversized, ended by close": b"HTTP/1.1 200 OK\r\n\r\n" + big,
                     "cut short": b"HTTP/1.1 200 OK\r\nContent-Length: 5000\r\n\r\n[]",
                     "nested too deep": answer("200 OK", b"[" * 200000)}
         calls = 0

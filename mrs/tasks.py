@@ -119,7 +119,7 @@ def check(store: Path, repository: str, checkout: Path, branch: str, commit: str
         if not state.ancestor(store, opening.next_commit, task):
             problems.append(f"the task does not descend from {opening.next_commit}, which opened line {active} "
                             f"after release {opening.version}; port earlier work explicitly onto a new "
-                            f"{active}/<task> branch")
+                            f"{active}/<task> branch (docs/lifecycle.md Port)")
     else:
         shared = git.run(["-C", str(store), "merge-base", observed.dev, task])
         if shared.returncode not in (0, 1):

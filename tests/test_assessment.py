@@ -2,7 +2,8 @@ import json
 import unittest
 
 from tests.consumer_support import IMPLEMENTATION, NATIVE, RESEARCH, ConsumerTestCase
-from tests.support import DEV, out, refs
+from tests.support import DEV, out, refs, shared_snapshot
+from tests.test_selection import run_tool
 
 OTHERS = [label for label in ("windows", "linux", "macos") if label != NATIVE]
 
@@ -226,6 +227,8 @@ class AssessmentTests(ConsumerTestCase):
         self.assertEqual(assessment["missing"], ["no non-author verdict on exact C"])
         self.assertEqual(assessment["criteria"],  # what a verifier's verdict must state
                          {"identity": json.loads(record.read_text(encoding="utf-8"))["criteria"], "previous": None})
+        self.assertIn("  previous=null", run_tool(shared_snapshot()[0], "assess", "--repository", target,
+                                                  "--pstack", self.pstack(), "--record", record)[1])
         code, assessment = self.assess(target, [record], self.verdict(
             record, reuse=decided("accepted", dict(observation, approved_by="owner"))), name="owner approval claimed")
         self.assertEqual((code, assessment["status"]), (3, "REFUSED"), assessment)
