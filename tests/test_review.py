@@ -70,7 +70,9 @@ class LandingOrderTests(unittest.TestCase):
                                           encoding="utf-8")
         gh = self.tmp / "bin" / "gh"
         gh.parent.mkdir()
-        gh.write_text('#!/bin/sh\n[ -z "$GH_FAILS" ] || exit 1\nprintf "%s" "$OPEN"\n', encoding="utf-8")
+        gh.write_text('#!/bin/sh\n[ -z "$GH_FAILS" ] || exit 1\n'
+                      '[ "$*" = "api repos/example/app/pulls?state=open&per_page=100 --jq .[].number" ] || exit 2\n'
+                      'printf "%s" "$OPEN"\n', encoding="utf-8")
         gh.chmod(0o755)
 
     def gate(self, pr: int, open_prs, fails: str = "") -> tuple[int, str]:
