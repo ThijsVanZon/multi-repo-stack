@@ -4,7 +4,7 @@
   "applicability": "lifecycle",
   "pstack": {
     "repository": "cursor/plugins",
-    "commit": "9580c23696ac8d7abed0c166f2f9918800afb819",
+    "commit": "e8c120c934bfba4e95da2644a9fa573181c92bff",
     "path": "pstack"
   },
   "checks": {
