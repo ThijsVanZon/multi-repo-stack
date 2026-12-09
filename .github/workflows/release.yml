@@ -41,11 +41,11 @@ jobs:
           PAGE: ${{ inputs.page }}
         run: |
           [[ "$SHA" =~ ^[0-9a-f]{64}$ && ( -z "$PAGE" || "$PAGE" =~ ^[0-9a-f]{64}$ ) ]] || { echo "malformed digest"; exit 1; }
+          gh auth setup-git
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           git init -q "$RUNNER_TEMP/fetch" && git -C "$RUNNER_TEMP/fetch" fetch -q --depth 1 "$url" "refs/heads/$OP"
           git -C "$RUNNER_TEMP/fetch" show FETCH_HEAD:op.tar > "$RUNNER_TEMP/op.tar"
           (cd "$RUNNER_TEMP" && echo "$SHA  op.tar" | sha256sum -c --strict && tar -xf op.tar)
-          gh auth setup-git
           if [ -z "$PAGE" ]; then
             python -I -B mrs operation apply --work "$RUNNER_TEMP/op" || echo "apply exited $?"
             python -I -B mrs operation reconcile --work "$RUNNER_TEMP/op"
