@@ -1,8 +1,8 @@
 # Applies one prepared release operation or release page with a release account's own token, so a release needs no
 # operator machine (docs/guide.md, Release a lifecycle consumer). Dispatch it on dev (= C) for the operation, or on
 # main (= C) for the page, so the tool runs at exactly C. The inputs name a branch holding op.tar (one folder, op/),
-# the granted SHA-256 of op.tar and, for a page, its granted digest. Once reconcile reports COMPLETED, it deletes
-# that branch. It changes nothing else.
+# the granted SHA-256 of op.tar and, for a page, its granted digest. It deletes that branch once reconcile reports
+# COMPLETED, or for a page before sending, so a second run has nothing to send. It changes nothing else.
 name: release
 
 on:
@@ -49,8 +49,9 @@ jobs:
           if [ -z "$PAGE" ]; then
             python -I -B mrs operation apply --work "$RUNNER_TEMP/op" || echo "apply exited $?"
             python -I -B mrs operation reconcile --work "$RUNNER_TEMP/op"
+            git push -q "$url" --delete "refs/heads/$OP"
           else
+            git push -q "$url" --delete "refs/heads/$OP"
             python -I -B mrs page apply --work "$RUNNER_TEMP/op" --operation-sha256 "$PAGE" || echo "apply exited $?"
             python -I -B mrs page reconcile --work "$RUNNER_TEMP/op"
           fi
-          git push -q "$url" --delete "refs/heads/$OP"
